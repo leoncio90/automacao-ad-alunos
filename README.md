@@ -120,6 +120,7 @@ Destaques de prioridade **Alta**: externalizar a senha padrão (credencial/vari�
 - A criação da conta é feita desabilitada via LDAP e a senha é definida via PowerShell — o que evita a exigência de LDAPS para gravar `unicodePwd`.
 
 ---
+> 📝 **Artigo no LinkedIn:** [Como automatizei o provisionamento de contas no Active Directory com n8n, SQL Server e PowerShell](https://www.linkedin.com/pulse/como-automatizei-o-provisionamento-de-contas-active-com-le%C3%B4ncio-k7hge)
 
 ## ✍️ Autor
 
