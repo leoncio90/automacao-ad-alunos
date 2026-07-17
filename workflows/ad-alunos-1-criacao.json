@@ -1,0 +1,1328 @@
+{
+  "name": "AD Alunos - 1. Criação de Usuários",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -5920,
+        -384
+      ],
+      "id": "5e968f45-ada2-4cfc-ae35-12b1e7a119e9",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "/* Le a tabela ja filtrada (em producao: trocar por uma VIEW com as mesmas colunas). */\nSELECT\n    T1.MATRICULA,\n    T1.NOME_COMPLETO,\n    T1.PRIMEIRO_NOME,\n    T1.SOBRENOME,\n    T1.NOME_CURSO\nFROM [db_automacao].[dbo].[AlunosParaAD] AS T1\n/* Deduplicacao + retry: ignora quem ja foi criado e so reprocessa\n   falhas (Status = 0) com menos de 3 tentativas. */\nLEFT JOIN [db_automacao].[dbo].[AutomacaoAD_Log] AS T3\n    ON T1.MATRICULA = T3.Matricula COLLATE SQL_Latin1_General_CP1_CI_AS\nWHERE (T3.Matricula IS NULL\n   OR (T3.Status = 0 AND T3.Tentativas < 3))"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        -5648,
+        -384
+      ],
+      "id": "4e4a9355-6eba-447d-9544-3aa17a17333d",
+      "name": "Microsoft SQL",
+      "credentials": {
+        "microsoftSql": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "HOMOLOGACAO"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6b8c14f-391f-4643-8f0b-5efbc31f4fca",
+              "name": "NomeCompleto",
+              "value": "={{ $json.NOME_COMPLETO }}",
+              "type": "string"
+            },
+            {
+              "id": "bcdf9e97-6690-4bed-8299-91c9eaec4c93",
+              "name": "PrimeiroNome",
+              "value": "={{ $json.PRIMEIRO_NOME }}",
+              "type": "string"
+            },
+            {
+              "id": "091bd45e-3207-4285-b23d-a1a5a65c4042",
+              "name": "Sobrenome",
+              "value": "={{ $json.SOBRENOME }}",
+              "type": "string"
+            },
+            {
+              "id": "bdd65ebb-4886-41ab-ace2-564d9b85bf26",
+              "name": "Matricula",
+              "value": "={{ $json.MATRICULA }}",
+              "type": "string"
+            },
+            {
+              "id": "e6fd8de7-6906-4fb2-8518-69a05f48c534",
+              "name": "Curso",
+              "value": "={{ $json.NOME_CURSO }}",
+              "type": "string"
+            },
+            {
+              "id": "7f6acc4e-de72-4dbc-b787-ae5c43a749de",
+              "name": "LoginAD",
+              "value": "={{ $json.MATRICULA }}",
+              "type": "string"
+            },
+            {
+              "id": "57400390-d48e-40b1-ad58-fff99d2ace38",
+              "name": "EmailAD",
+              "value": "=aluno{{ $json.MATRICULA }}@exemplo.local",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -5456,
+        -384
+      ],
+      "id": "d3a04721-1154-45f3-94db-14c64a6ae420",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Educação Física",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d8e41066-ee49-4d06-aa77-662c994b221b"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bd62406e-1705-46bf-99c6-dc23d13e426b",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Medicina",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d1e36958-9e4b-406b-9a95-8d9d4996b942",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Psicologia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b9deb0dd-cd05-4524-a90e-1d8b723221f0",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Terapia Ocupacional",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0500d48a-1ffe-4371-99f8-e3254c9db865",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Odontologia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ff130e09-e6d8-49ad-b235-e5e46f984eff",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Enfermagem",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6eb6e095-08b9-4926-bdf8-8de44d4bf567",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Nutrição",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8caa1555-3c68-4378-9d37-42051cc09514",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Farmácia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "22a1058c-12e1-4e4f-bfe7-a843c02ba621",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Empreendedorismo em Saúde Digital",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6b73129-74b5-4e7a-a6d0-87572249894b",
+                    "leftValue": "={{ $json.Curso }}",
+                    "rightValue": "=Fisioterapia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -4896,
+        -528
+      ],
+      "id": "26d26845-198d-4eda-bf26-06b4eae423c2",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ae65ffa-4cee-4148-b786-8e04b915af0a",
+              "name": "CaminhoAD",
+              "value": "OU=Educacao Fisica,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -1232
+      ],
+      "id": "84026da0-5a75-45ce-b717-91debf49af88",
+      "name": "OU Educação Física"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a344df0-c8da-4e24-bbc3-7fd179b544ce",
+              "name": "CaminhoAD",
+              "value": "OU=Medicina,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -1072
+      ],
+      "id": "ecd4e251-dc04-4d30-b2ab-85e99041e1f5",
+      "name": "OU Medicina"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ab4610cc-609c-436a-acd4-3b2446797579",
+              "name": "CaminhoAD",
+              "value": "OU=Psicologia,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -896
+      ],
+      "id": "936a4e88-7598-4cc8-ae68-585f374b2e9a",
+      "name": "OU Psicologia"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b6a96e63-0e28-4fb1-9a0c-5d688ef1f1e7",
+              "name": "CaminhoAD",
+              "value": "OU=Terapia Ocupacional,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -704
+      ],
+      "id": "ae761421-6ec9-4ce9-b9ad-d958e395f2ae",
+      "name": "OU Terapia Ocupacional"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "701703fb-1da8-424e-9185-faf044be78ad",
+              "name": "CaminhoAD",
+              "value": "OU=Odontologia,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -528
+      ],
+      "id": "a162b2f5-37f3-4743-b2fe-e3b3c951b263",
+      "name": "OU Odontologia"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2be6b681-7930-4a72-83a9-3fba02691ce4",
+              "name": "CaminhoAD",
+              "value": "OU=Enfermagem,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -352
+      ],
+      "id": "b6b19c69-23a5-4a80-9d87-3b73f2f5e78a",
+      "name": "OU Enfermagem"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6c542cf-0316-4440-876f-2d45deca6d04",
+              "name": "CaminhoAD",
+              "value": "OU=Nutricao,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        -176
+      ],
+      "id": "81417d57-68b9-4c4f-83d5-10758e966114",
+      "name": "OU Nutrição"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8d22d272-b0f3-421f-9b1e-d34f7bec237a",
+              "name": "CaminhoAD",
+              "value": "OU=Farmacia,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        0
+      ],
+      "id": "5f80234d-5e1c-4a43-89b8-4ac0efcbdf52",
+      "name": "OU Farmácia"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "77eb3047-f8a7-477e-bbae-a58f12f02fe4",
+              "name": "CaminhoAD",
+              "value": "OU=Saude Digital,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        176
+      ],
+      "id": "9528e46d-074b-4b8d-9a5c-0f20af015bb0",
+      "name": "OU Empreendedorismo em Saúde Digital"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad9e1cbb-d6dc-4f37-ad1e-c076685de793",
+              "name": "CaminhoAD",
+              "value": "OU=Fisioterapia,OU=Recife,OU=INSTITUICAO,DC=exemplo,DC=local",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4048,
+        368
+      ],
+      "id": "4bb79485-617f-4f64-90a8-c58df7cd5dd4",
+      "name": "OU Fisioterapia"
+    },
+    {
+      "parameters": {
+        "numberInputs": 10
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -3024,
+        -592
+      ],
+      "id": "f89fa116-ef32-42f3-b25b-c3fc56fb4982",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "dn": "=CN={{ $json.LoginAD }},{{ $json.CaminhoAD }}",
+        "attributes": {
+          "attribute": [
+            {
+              "id": "objectClass",
+              "value": "user"
+            },
+            {
+              "id": "sAMAccountName",
+              "value": "={{ $json.LoginAD }}"
+            },
+            {
+              "id": "userPrincipalName",
+              "value": "={{ $json.EmailAD }}"
+            },
+            {
+              "id": "cn",
+              "value": "={{ $json.LoginAD }}"
+            },
+            {
+              "id": "givenName",
+              "value": "={{ $json.PrimeiroNome }}"
+            },
+            {
+              "id": "sn",
+              "value": "={{ $json.Sobrenome }}"
+            },
+            {
+              "id": "displayName",
+              "value": "={{ $json.NomeCompleto }}"
+            },
+            {
+              "id": "mail",
+              "value": "={{ $json.EmailAD }}"
+            },
+            {
+              "id": "userAccountControl",
+              "value": "514"
+            },
+            {
+              "id": "employeeType",
+              "value": "ESTUDANTE"
+            },
+            {
+              "id": "co",
+              "value": "Brazil"
+            },
+            {
+              "id": "c",
+              "value": "BR"
+            },
+            {
+              "id": "countryCode",
+              "value": "76"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.ldap",
+      "typeVersion": 1,
+      "position": [
+        -2208,
+        -480
+      ],
+      "id": "4c401ef2-a1d4-463a-85f7-772e63b6eae4",
+      "name": "LDAP",
+      "notesInFlow": false,
+      "retryOnFail": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "ldap": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "CREDENCIAL_LDAP"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import unicodedata\nimport re\n\ndef clean_name(text):\n    if not text or not isinstance(text, str):\n        return None\n    try:\n        nfkd_form = unicodedata.normalize('NFKD', str(text))\n        ascii_text = nfkd_form.encode('ASCII', 'ignore').decode('utf-8')\n    except Exception:\n        ascii_text = text\n    cleaned_text = re.sub(r'[^a-zA-Z0-9 ._-]', '', ascii_text)\n    cleaned_text = re.sub(r'\\s+', ' ', cleaned_text).strip()\n    return cleaned_text if cleaned_text else None\n\ndef clean_login(text):\n    if not text:\n        return None\n    cleaned_text = re.sub(r'[^a-zA-Z0-9]', '', str(text)).strip()\n    return cleaned_text if cleaned_text else None\n\ndef clean_email(text):\n    if not text:\n        return None\n    cleaned_text = re.sub(r'[^a-zA-Z0-9@._-]', '', str(text)).strip()\n    return cleaned_text if cleaned_text else None\n\nprocessed_items = []\nfor item in items:\n    data = item['json']\n    data['NomeCompleto'] = clean_name(data.get('NomeCompleto'))\n    data['PrimeiroNome'] = clean_name(data.get('PrimeiroNome'))\n    data['Sobrenome'] = clean_name(data.get('Sobrenome'))\n    data['LoginAD'] = clean_login(data.get('LoginAD'))\n    data['EmailAD'] = clean_email(data.get('EmailAD'))\n    error_log = []\n    is_dirty = False\n    if not data.get('LoginAD'):\n        is_dirty = True\n        error_log.append('LoginAD (Matricula) esta nulo ou vazio.')\n    if not data.get('NomeCompleto'):\n        is_dirty = True\n        error_log.append('NomeCompleto esta nulo ou vazio.')\n    if not data.get('CaminhoAD'):\n        is_dirty = True\n        error_log.append('CaminhoAD esta nulo (erro no no Switch/Set anterior).')\n    data['is_dirty'] = is_dirty\n    data['etl_error_log'] = \", \".join(error_log)\n    item['json'] = data\n    processed_items.append(item)\n\nreturn processed_items"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2768,
+        -464
+      ],
+      "id": "c8268357-b755-42e3-a60e-ec21b292d98e",
+      "name": "Code in Python (Beta)2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DECLARE @Matricula VARCHAR(50) = '{{ $('Validador').item.json.Matricula }}';\n\nMERGE [db_automacao].[dbo].[AutomacaoAD_Log] AS alvo\nUSING (SELECT @Matricula AS Matricula) AS origem\n   ON alvo.Matricula = origem.Matricula\nWHEN MATCHED THEN\n   UPDATE SET Status = 1,\n              Mensagem = 'Usuario criado no AD com sucesso.',\n              DataAtualizacao = GETDATE()\nWHEN NOT MATCHED THEN\n   INSERT (Matricula, Status, Tentativas, Mensagem)\n   VALUES (origem.Matricula, 1, 0, 'Usuario criado no AD com sucesso.');"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        -928,
+        -592
+      ],
+      "id": "315a6a05-4b58-4ec3-aae5-828a3547aeab",
+      "name": "Log Sucesso",
+      "credentials": {
+        "microsoftSql": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "HOMOLOGACAO"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8a228063-e51f-4ad5-a594-ab34b562de60",
+              "leftValue": "={{ $json.is_dirty }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2480,
+        -464
+      ],
+      "id": "0a4318db-9f61-4f49-84c6-56cf824b279e",
+      "name": "Validador"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1920,
+        -496
+      ],
+      "id": "dfab59ff-17ed-422b-a3fb-fe2467efa96c",
+      "name": "Wait",
+      "webhookId": "344c519d-e4eb-4b73-a266-3c14c9bd0ad8",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "command": "=C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -Command \"& { `$TargetUser = '{{ $('Validador').item.json.LoginAD }}'; `$DefaultPassword = '<SENHA_PROVISORIA>'; try { `$SecurePass = ConvertTo-SecureString `$DefaultPassword -AsPlainText -Force; Set-ADAccountPassword -Identity `$TargetUser -NewPassword `$SecurePass -Reset -ErrorAction Stop; Enable-ADAccount -Identity `$TargetUser -ErrorAction Stop; Set-ADUser -Identity `$TargetUser -ChangePasswordAtLogon `$true -ErrorAction Stop; @{ status = 'success' } | ConvertTo-Json -Compress } catch { @{ status = 'error'; message = `$Error[0].Exception.Message } | ConvertTo-Json -Compress } }\"",
+        "cwd": "C:/"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        -496
+      ],
+      "id": "37ab4ac3-5f3f-4c9b-a7e0-da5c0be23da2",
+      "name": "Execute a command",
+      "credentials": {
+        "sshPassword": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "Servidor_AD"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DECLARE @Matricula VARCHAR(50) = '{{ (( $('Validador').item.json.Matricula || $json.Matricula || $json.LoginAD || '') + '').replaceAll(\"'\", \"''\") }}';\nDECLARE @Mensagem NVARCHAR(500) = N'{{ (( $json.etl_error_log || $json.ps_message || ($json.error && ($json.error.message || $json.error.description)) || 'Falha na criacao do usuario no AD' ) + '').replaceAll(\"'\", \"''\") }}';\n\nMERGE [db_automacao].[dbo].[AutomacaoAD_Log] AS alvo\nUSING (SELECT @Matricula AS Matricula) AS origem\n   ON alvo.Matricula = origem.Matricula\nWHEN MATCHED THEN\n   UPDATE SET Status = 0,\n              Tentativas = alvo.Tentativas + 1,\n              Mensagem = @Mensagem,\n              DataAtualizacao = GETDATE()\nWHEN NOT MATCHED THEN\n   INSERT (Matricula, Status, Tentativas, Mensagem)\n   VALUES (origem.Matricula, 0, 1, @Mensagem);"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        -1712,
+        -112
+      ],
+      "id": "814095d3-9a88-4488-9283-6aeb0b791a14",
+      "name": "Log Falha",
+      "credentials": {
+        "microsoftSql": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "HOMOLOGACAO"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT Matricula, Status, Tentativas, Mensagem, DataAtualizacao\nFROM [db_automacao].[dbo].[AutomacaoAD_Log]\nWHERE Status = 0 AND Tentativas >= 3 AND Notificado = 0;"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        -5648,
+        176
+      ],
+      "id": "7eba1f8f-6ed3-44a0-abd5-53c9294ec53f",
+      "name": "Buscar Falhas Definitivas",
+      "alwaysOutputData": false,
+      "credentials": {
+        "microsoftSql": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "HOMOLOGACAO"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "workbook": {
+          "__rl": true,
+          "value": "<ITEM_ID>",
+          "mode": "list",
+          "cachedResultName": "Usuarios_Para_Criar_Manualmente"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Planilha1"
+        },
+        "table": {
+          "__rl": true,
+          "value": "{84E0267C-2BF6-46E1-928C-591DDED2EBDE}",
+          "mode": "list",
+          "cachedResultName": "Tabela_AD"
+        },
+        "options": {},
+        "dataMode": "autoMap"
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2,
+      "position": [
+        -5408,
+        176
+      ],
+      "id": "1ae0d0cc-52f6-4d13-80a2-64a68d660bf5",
+      "name": "Adicionar ao Excel (SharePoint)",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "conta_automacao"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toRecipients": "<EMAIL_DESTINATARIO>",
+        "subject": "[Automação Active Directory] - contas institucionais não criadas - tratamento manual",
+        "bodyContent": "Olá,\n\nNovos alunos que não puderam ser criados automaticamente no Active Directory após 3 tentativas, foram adicionados à planilha de tratamento manual no SharePoint.\n\nPor favor, acessem a planilha, realizem a criação manual das contas e o fluxo de reconciliação verificara no AD e atualizara o banco automaticamente. Não necessita alteração da planilha.\n\nOBS.: Sempre que forem utilizá-la, realizem o download de uma cópia.\n\nSegue link da planilha:\n\n<LINK_DA_PLANILHA_SHAREPOINT>\n\n\nCordialmente,\n\nJhonata Leoncio",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        -5168,
+        176
+      ],
+      "id": "623a406a-2ab0-4494-9d8d-0e3c48185817",
+      "name": "Enviar E-mail (Equipe)",
+      "webhookId": "77564a6c-1965-4ea9-b1b5-9cfe838067d1",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "Credencial_conta_automacao"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE [db_automacao].[dbo].[AutomacaoAD_Log]\nSET Notificado = 1, DataAtualizacao = GETDATE()\nWHERE Status = 0 AND Tentativas >= 3 AND Notificado = 0;"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        -4928,
+        176
+      ],
+      "id": "f7007d41-4c52-4bae-88c6-0679a7d91de3",
+      "name": "Marcar Notificado",
+      "credentials": {
+        "microsoftSql": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "HOMOLOGACAO"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nfor (const item of $input.all()) {\n  let ok = false, msg = '';\n  try {\n    const raw = (item.json.stdout || '').toString().trim() || '{}';\n    const p = JSON.parse(raw);\n    ok = String(p.status) === 'success';\n    msg = (p.message || '').toString();\n  } catch (e) {\n    msg = 'Retorno do PowerShell nao pode ser interpretado: ' + ((item.json.stdout || '') + '');\n  }\n  if (!ok && !msg) msg = 'PowerShell falhou ao definir senha / ativar a conta.';\n  results.push({ json: { ps_ok: ok, ps_message: msg } });\n}\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1440,
+        -496
+      ],
+      "id": "5b444ebb-c1b2-4f38-a830-7d44e9199523",
+      "name": "Interpretar PowerShell"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8b5cd794-78b2-4b87-958f-9fa68a70575a",
+              "leftValue": "={{ $json.ps_ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1216,
+        -496
+      ],
+      "id": "36125f10-4601-4f97-a07f-fd13381589fd",
+      "name": "PowerShell OK?"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Microsoft SQL",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Buscar Falhas Definitivas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Microsoft SQL": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "OU Educação Física",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Medicina",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Psicologia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Terapia Ocupacional",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Odontologia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Enfermagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Nutrição",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Farmácia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Empreendedorismo em Saúde Digital",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OU Fisioterapia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OU Educação Física": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OU Medicina": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OU Psicologia": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "OU Terapia Ocupacional": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "OU Odontologia": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "OU Enfermagem": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "OU Nutrição": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "OU Farmácia": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "OU Empreendedorismo em Saúde Digital": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 8
+          }
+        ]
+      ]
+    },
+    "OU Fisioterapia": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 9
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LDAP": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)2": {
+      "main": [
+        [
+          {
+            "node": "Validador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validador": {
+      "main": [
+        [
+          {
+            "node": "LDAP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Execute a command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a command": {
+      "main": [
+        [
+          {
+            "node": "Interpretar PowerShell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Falhas Definitivas": {
+      "main": [
+        [
+          {
+            "node": "Adicionar ao Excel (SharePoint)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar PowerShell": {
+      "main": [
+        [
+          {
+            "node": "PowerShell OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PowerShell OK?": {
+      "main": [
+        [
+          {
+            "node": "Log Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adicionar ao Excel (SharePoint)": {
+      "main": [
+        [
+          {
+            "node": "Enviar E-mail (Equipe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar E-mail (Equipe)": {
+      "main": [
+        [
+          {
+            "node": "Marcar Notificado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

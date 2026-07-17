@@ -1,0 +1,413 @@
+{
+  "name": "AD Alunos - 2. Reconciliação (Tratamento Manual)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2384,
+        -2992
+      ],
+      "id": "2067bcc8-77f5-429e-8de0-8dd050487b87",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.microsoft.com/v1.0/drives/<DRIVE_ID>/items/<ITEM_ID>/workbook/createSession",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftExcelOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"persistChanges\": true }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2096,
+        -3120
+      ],
+      "id": "786637e0-efaa-4bc3-ad78-fad2deff3a6b",
+      "name": "Criar Sessão Excel",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "conta_automacao"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "getRows",
+        "workbook": {
+          "__rl": true,
+          "value": "<ITEM_ID>",
+          "mode": "list",
+          "cachedResultName": "Usuarios_Para_Criar_Manualmente",
+          "cachedResultUrl": "https://<TENANT>-my.sharepoint.com/personal/conta_automacao/_layouts/15/Doc.aspx?sourcedoc=%7B<SOURCEDOC>%7D&file=Usuarios_Para_Criar_Manualmente.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{00000000-0001-0000-0000-000000000000}",
+          "mode": "list",
+          "cachedResultName": "Planilha1",
+          "cachedResultUrl": "https://<TENANT>-my.sharepoint.com/personal/conta_automacao/_layouts/15/Doc.aspx?sourcedoc=%7B<SOURCEDOC>%7D&file=Usuarios_Para_Criar_Manualmente.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "table": {
+          "__rl": true,
+          "value": "{84E0267C-2BF6-46E1-928C-591DDED2EBDE}",
+          "mode": "list",
+          "cachedResultName": "Tabela_AD",
+          "cachedResultUrl": "https://<TENANT>-my.sharepoint.com/personal/conta_automacao/_layouts/15/Doc.aspx?sourcedoc=%7B<SOURCEDOC>%7D&file=Usuarios_Para_Criar_Manualmente.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "returnAll": true,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        -3008
+      ],
+      "id": "ef35a8bc-396e-4424-a914-2d0ff5ff74c2",
+      "name": "Ler Excel (SharePoint)",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "conta_automacao"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results=[];const all=$input.all();\nfor(let i=0;i<all.length;i++){const j=all[i].json;\n results.push({json:{Matricula:(j.Matricula||'').toString(),rowIndex:i}});}\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1584,
+        -3008
+      ],
+      "id": "4b6581e7-bcde-4219-9118-336476998198",
+      "name": "Indexar Linhas"
+    },
+    {
+      "parameters": {
+        "command": "=C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -ExecutionPolicy Bypass -Command \"& { `$u = '{{ $json.Matricula }}'; try { Get-ADUser -Identity `$u -ErrorAction Stop | Out-Null; @{ existe = 'true'; matricula = `$u } | ConvertTo-Json -Compress } catch { @{ existe = 'false'; matricula = `$u } | ConvertTo-Json -Compress } }\"",
+        "cwd": "C:/"
+      },
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        -1408,
+        -3008
+      ],
+      "id": "30eeaff5-26c7-4191-b5ff-4637b4c72c20",
+      "name": "Verificar no AD",
+      "credentials": {
+        "sshPassword": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "Servidor_AD"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const src=$('Indexar Linhas').all();const all=$input.all();const results=[];\nfor(let i=0;i<all.length;i++){let existe=false;\n try{const p=JSON.parse((all[i].json.stdout||'').toString().trim()||'{}');existe=String(p.existe)==='true';}catch(e){}\n const s=(src[i]&&src[i].json)?src[i].json:{};\n results.push({json:{existe,matricula:s.Matricula,rowIndex:s.rowIndex}});}\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1152,
+        -3008
+      ],
+      "id": "a1ade317-f044-4728-97bb-7d1238cf10a9",
+      "name": "Interpretar Resultado"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "44c1d71f-ec22-4a01-ad09-3bc85c8e7651",
+              "leftValue": "={{ $json.existe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -928,
+        -3008
+      ],
+      "id": "9632cc32-3499-49b0-96ed-86a8ab8ac0f6",
+      "name": "Existe no AD?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DECLARE @Matricula VARCHAR(50) = '{{ (( $json.matricula || '') + '').replaceAll(\"'\", \"''\") }}';\n\nUPDATE [db_automacao].[dbo].[AutomacaoAD_Log]\nSET Status = 1,\n    Mensagem = 'Criado manualmente e conciliado pelo fluxo de reconciliacao.',\n    DataAtualizacao = GETDATE()\nWHERE Matricula = @Matricula;"
+      },
+      "type": "n8n-nodes-base.microsoftSql",
+      "typeVersion": 1.1,
+      "position": [
+        -624,
+        -3104
+      ],
+      "id": "ee7648fe-8946-4198-a74a-f655992d4ba4",
+      "name": "Atualizar Banco",
+      "credentials": {
+        "microsoftSql": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "HOMOLOGAÇÃO"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "rowIndex",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        -2896
+      ],
+      "id": "80f4aa51-d6dc-4054-851e-e62689ca1049",
+      "name": "Ordenar (indice desc)"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -464,
+        -2896
+      ],
+      "id": "aa000000-0000-4000-8000-000000000001",
+      "name": "Loop Exclusoes"
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://graph.microsoft.com/v1.0/drives/<DRIVE_ID>/items/<ITEM_ID>/workbook/tables/Tabela_AD/rows/$/itemAt(index={{ $json.rowIndex }})",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftExcelOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "workbook-session-id",
+              "value": "={{ $('Criar Sessão Excel').first().json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -208,
+        -2816
+      ],
+      "id": "36c91e90-cc58-46f7-98c1-731feb769938",
+      "name": "Excluir Linha (Graph)",
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "<ID_DA_CREDENCIAL>",
+          "name": "conta_automacao"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 5
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        -2816
+      ],
+      "id": "bb000000-0000-4000-8000-000000000002",
+      "name": "Wait 5s"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Criar Sessão Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar Sessão Excel": {
+      "main": [
+        [
+          {
+            "node": "Ler Excel (SharePoint)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler Excel (SharePoint)": {
+      "main": [
+        [
+          {
+            "node": "Indexar Linhas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indexar Linhas": {
+      "main": [
+        [
+          {
+            "node": "Verificar no AD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar no AD": {
+      "main": [
+        [
+          {
+            "node": "Interpretar Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar Resultado": {
+      "main": [
+        [
+          {
+            "node": "Existe no AD?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existe no AD?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar Banco",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ordenar (indice desc)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Ordenar (indice desc)": {
+      "main": [
+        [
+          {
+            "node": "Loop Exclusoes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Exclusoes": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Excluir Linha (Graph)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excluir Linha (Graph)": {
+      "main": [
+        [
+          {
+            "node": "Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5s": {
+      "main": [
+        [
+          {
+            "node": "Loop Exclusoes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
