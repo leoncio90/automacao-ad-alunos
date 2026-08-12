@@ -49,9 +49,9 @@ Os fluxos se comunicam por meio do **log central** (`AutomacaoAD_Log`) e da **pl
 
 ```
 ├── Fluxos (n8n)
-│   ├── Fluxo_1_Criacao_Usuarios_AD.json        # AD Alunos - 1. Criação de Usuários
-│   ├── Fluxo_2_Reconciliacao_AD.json           # AD Alunos - 2. Reconciliação (Tratamento Manual)
-│   └── Fluxo_3_BoasVindas.json                 # AD Alunos - 3. Boas-Vindas
+│   ├── workflows/ad-alunos-1-criacao.json        # AD Alunos - 1. Criação de Usuários
+│   ├── workflows/ad-alunos-2-reconciliacao.json           # AD Alunos - 2. Reconciliação (Tratamento Manual)
+│   └── workflows/ad-alunos-3-boas-vindas.json                 # AD Alunos - 3. Boas-Vindas
 │
 ├── database/
 │   ├── setup-completo-teste.sql                # recria tabelas + dados de teste (colunas atuais)
